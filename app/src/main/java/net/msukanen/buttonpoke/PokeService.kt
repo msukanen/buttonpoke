@@ -36,6 +36,7 @@ class PokeService : AccessibilityService() {
     private var patterns = emptyList<Regex>()
     private val latch = Latch()
     private val scan = Runnable { scanOnce() }
+    private var tapAttempts = 0
 
     override fun onServiceConnected() = showBar()
 
@@ -65,6 +66,7 @@ class PokeService : AccessibilityService() {
         }
         armed = on
         latch.reset()
+        tapAttempts = 0
         toggle?.text = if (on) "■" else "▶"
     }
 
@@ -80,7 +82,7 @@ class PokeService : AccessibilityService() {
             main.post {
                 if (!armed) return@post
                 when {
-                    hit != null -> poke(hit.exactCenterX(), hit.exactCenterY())
+                    hit != null -> handleHit(hit.exactCenterX(), hit.exactCenterY())
                     pictures.isEmpty() -> miss()
                     else -> scanPictures(pictures)
                 }
@@ -102,7 +104,7 @@ class PokeService : AccessibilityService() {
                 if (hit == null) return@post miss()
                 val (m, t) = hit
                 Log.i(TAG, "picture at ${m.x},${m.y} score=${m.score} colorDiff=${m.colorDiff}")
-                poke(m.x + t.w / 2f, m.y + t.h / 2f)
+                handleHit(m.x + t.w / 2f, m.y + t.h / 2f)
             }
         }
     }
@@ -127,16 +129,39 @@ class PokeService : AccessibilityService() {
         return best
     }
 
-    private fun poke(x: Float, y: Float) {
-        if (latch.hit()) {
-            Log.i(TAG, "tap at $x,$y")
-            tap(x, y)
-            next(COOLDOWN_MS)
-        } else next(SCAN_MS)
+    private fun handleHit(x: Float, y: Float) {
+        if (tapAttempts > 0) {
+            if (tapAttempts < MAX_TAP_ATTEMPTS) {
+                Log.i(TAG, "target still present, re-tap (${tapAttempts + 1}) at $x,$y")
+                tap(x, y)
+                tapAttempts++
+                next(VERIFY_DELAY_MS)
+            } else {
+                Log.i(TAG, "target still present after max attempts, cooling down")
+                tapAttempts = 0
+                latch.miss()
+                next(COOLDOWN_MS)
+            }
+        } else {
+            if (latch.hit()) {
+                Log.i(TAG, "initial tap at $x,$y")
+                tap(x, y)
+                tapAttempts = 1
+                next(VERIFY_DELAY_MS)
+            } else {
+                next(SCAN_MS)
+            }
+        }
     }
 
     private fun miss() {
-        latch.miss()
+        if (tapAttempts > 0) {
+            Log.i(TAG, "target disappeared successfully after tap")
+            tapAttempts = 0
+            latch.miss()
+        } else {
+            latch.miss()
+        }
         next(SCAN_MS)
     }
 
@@ -280,5 +305,7 @@ class PokeService : AccessibilityService() {
         const val SCAN_MS = 700L
         const val COOLDOWN_MS = 3000L
         const val MAX_NODES = 3000
+        const val VERIFY_DELAY_MS = 600L
+        const val MAX_TAP_ATTEMPTS = 2
     }
 }
