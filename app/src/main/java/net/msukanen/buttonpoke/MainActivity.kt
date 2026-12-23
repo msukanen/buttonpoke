@@ -38,22 +38,48 @@ class MainActivity : Activity() {
         })
 
         // Settings section
+        root.addView(TextView(this).apply {
+            text = "Settings"
+            textSize = 16f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(0, 16, 0, 4)
+        })
+
         val settingsLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+
+        val scanCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 8, 0)
+        }
+        scanCol.addView(TextView(this).apply {
+            text = "Scan Interval (200-3000 ms)"
+            textSize = 12f
+        })
         val scanInput = EditText(this).apply {
-            hint = "Scan MS (200-3000)"
             setText(PokeSettings.getScanMs(context).toString())
             inputType = InputType.TYPE_CLASS_NUMBER
         }
+        scanCol.addView(scanInput)
+
+        val attemptsCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(8, 0, 0, 0)
+        }
+        attemptsCol.addView(TextView(this).apply {
+            text = "Max Tap Attempts (1-10)"
+            textSize = 12f
+        })
         val attemptsInput = EditText(this).apply {
-            hint = "Max Taps (1-10)"
             setText(PokeSettings.getMaxAttempts(context).toString())
             inputType = InputType.TYPE_CLASS_NUMBER
         }
-        settingsLayout.addView(scanInput, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        settingsLayout.addView(attemptsInput, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        attemptsCol.addView(attemptsInput)
+
+        settingsLayout.addView(scanCol, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        settingsLayout.addView(attemptsCol, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         root.addView(settingsLayout)
 
         root.addView(Button(this).apply {
