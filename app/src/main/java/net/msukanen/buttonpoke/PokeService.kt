@@ -37,6 +37,15 @@ class PokeService : AccessibilityService() {
     private val scan = Runnable { scanOnce() }
     private var tapAttempts = 0
 
+    private var screenshotInProgress = false
+    private val screenshotTimeout = Runnable {
+        if (screenshotInProgress) {
+            Log.w(TAG, "Screenshot callback timed out, resetting guard")
+            screenshotInProgress = false
+            next(PokeSettings.getScanMs(this))
+        }
+    }
+
     override fun onServiceConnected() = showBar()
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -45,9 +54,10 @@ class PokeService : AccessibilityService() {
 
     override fun onDestroy() {
         setArmed(false)
-        selection?.let { windows.removeView(it) }
-        bar?.let { windows.removeView(it) }
-        worker.shutdown()
+        main.removeCallbacks(screenshotTimeout)
+        try { selection?.let { windows.removeView(it) } } catch (_: Exception) {}
+        try { bar?.let { windows.removeView(it) } } catch (_: Exception) {}
+        try { worker.shutdown() } catch (_: Exception) {}
         super.onDestroy()
     }
 
@@ -55,6 +65,8 @@ class PokeService : AccessibilityService() {
 
     private fun setArmed(on: Boolean) {
         main.removeCallbacks(scan)
+        main.removeCallbacks(screenshotTimeout)
+        screenshotInProgress = false
         if (on) {
             templates = Rule.all(this).mapNotNull { r -> r.bitmap()?.let { r to it.toImg() } }
             if (templates.isEmpty()) {
@@ -73,11 +85,19 @@ class PokeService : AccessibilityService() {
         // Never poke our own UI: it shows thumbnails of the targets.
         if (MainActivity.visible) return next(PokeSettings.getScanMs(this))
         val pictures = templates
+        if (pictures.isEmpty()) return miss()
+
+        if (screenshotInProgress) {
+            return next(PokeSettings.getScanMs(this))
+        }
+
+        screenshotInProgress = true
+        main.postDelayed(screenshotTimeout, 1500L)
+
         worker.execute {
             main.post {
                 if (!armed) return@post
-                if (pictures.isEmpty()) miss()
-                else scanPictures(pictures)
+                scanPictures(pictures)
             }
         }
     }
@@ -144,26 +164,41 @@ class PokeService : AccessibilityService() {
     }
 
     private fun tap(x: Float, y: Float) {
-        val path = Path().apply { moveTo(x, y) }
-        val stroke = GestureDescription.StrokeDescription(path, 0, 60)
-        dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+        try {
+            val path = Path().apply { moveTo(x, y) }
+            val stroke = GestureDescription.StrokeDescription(path, 0, 60)
+            dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+        } catch (e: Exception) {
+            Log.w(TAG, "tap exception: ${e.message}")
+        }
     }
 
     /** [use] runs on the worker thread, [onFail] on the main thread. */
     private fun screenshot(onFail: () -> Unit, use: (Bitmap) -> Unit) {
-        takeScreenshot(Display.DEFAULT_DISPLAY, worker, object : TakeScreenshotCallback {
-            override fun onSuccess(result: ScreenshotResult) {
-                val bitmap = result.hardwareBuffer.use { buffer ->
-                    Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
+        try {
+            takeScreenshot(Display.DEFAULT_DISPLAY, worker, object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    main.removeCallbacks(screenshotTimeout)
+                    screenshotInProgress = false
+                    val bitmap = result.hardwareBuffer.use { buffer ->
+                        Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
+                    }
+                    if (bitmap == null) main.post(onFail) else use(bitmap)
                 }
-                if (bitmap == null) main.post(onFail) else use(bitmap)
-            }
 
-            override fun onFailure(errorCode: Int) {
-                Log.w(TAG, "screenshot failed: $errorCode")
-                main.post(onFail)
-            }
-        })
+                override fun onFailure(errorCode: Int) {
+                    main.removeCallbacks(screenshotTimeout)
+                    screenshotInProgress = false
+                    Log.w(TAG, "screenshot failed: $errorCode")
+                    main.post(onFail)
+                }
+            })
+        } catch (e: Exception) {
+            main.removeCallbacks(screenshotTimeout)
+            screenshotInProgress = false
+            Log.w(TAG, "screenshot exception: ${e.message}")
+            main.post(onFail)
+        }
     }
 
     // --- capturing a new target
