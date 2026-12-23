@@ -33,7 +33,6 @@ class PokeService : AccessibilityService() {
     private var selection: View? = null
     private var armed = false
     private var templates = emptyList<Pair<Rule, Img>>()
-    private var patterns = emptyList<Regex>()
     private val latch = Latch()
     private val scan = Runnable { scanOnce() }
     private var tapAttempts = 0
@@ -58,9 +57,8 @@ class PokeService : AccessibilityService() {
         main.removeCallbacks(scan)
         if (on) {
             templates = Rule.all(this).mapNotNull { r -> r.bitmap()?.let { r to it.toImg() } }
-            patterns = TextRules.all(this).mapNotNull(TextPattern::compile)
-            if (templates.isEmpty() && patterns.isEmpty()) {
-                return toast("No targets yet. Press + to capture one, or add text in the app.")
+            if (templates.isEmpty()) {
+                return toast("No targets yet. Press + to capture one.")
             }
             main.post(scan)
         }
@@ -73,25 +71,19 @@ class PokeService : AccessibilityService() {
     private fun scanOnce() {
         if (!armed) return
         // Never poke our own UI: it shows thumbnails of the targets.
-        if (MainActivity.visible) return next(SCAN_MS)
-        val texts = patterns
+        if (MainActivity.visible) return next(PokeSettings.getScanMs(this))
         val pictures = templates
-        // Text first: reading the view tree is much cheaper than a screenshot.
         worker.execute {
-            val hit = findText(texts)
             main.post {
                 if (!armed) return@post
-                when {
-                    hit != null -> handleHit(hit.exactCenterX(), hit.exactCenterY())
-                    pictures.isEmpty() -> miss()
-                    else -> scanPictures(pictures)
-                }
+                if (pictures.isEmpty()) miss()
+                else scanPictures(pictures)
             }
         }
     }
 
     private fun scanPictures(rules: List<Pair<Rule, Img>>) {
-        screenshot(onFail = { next(SCAN_MS) }) { shot ->
+        screenshot(onFail = { next(PokeSettings.getScanMs(this)) }) { shot ->
             val screen = shot.toImg()
             val hit = rules.firstNotNullOfOrNull { (rule, t) ->
                 val margin = screen.w / 10
@@ -109,29 +101,10 @@ class PokeService : AccessibilityService() {
         }
     }
 
-    /** Bounds of the smallest visible view whose text or description matches. */
-    private fun findText(patterns: List<Regex>): Rect? {
-        if (patterns.isEmpty()) return null
-        val root = rootInActiveWindow ?: return null
-        var best: Rect? = null
-        val todo = ArrayDeque(listOf(root))
-        var budget = MAX_NODES
-        while (todo.isNotEmpty() && budget-- > 0) {
-            val node = todo.removeLast()
-            for (i in 0 until node.childCount) node.getChild(i)?.let(todo::add)
-            if (!node.isVisibleToUser) continue
-            val labels = listOfNotNull(node.text, node.contentDescription)
-            if (patterns.none { p -> labels.any { p.containsMatchIn(it) } }) continue
-            val r = Rect().also(node::getBoundsInScreen)
-            val b = best
-            if (!r.isEmpty && (b == null || r.width() * r.height() < b.width() * b.height())) best = r
-        }
-        return best
-    }
-
     private fun handleHit(x: Float, y: Float) {
+        val maxAttempts = PokeSettings.getMaxAttempts(this)
         if (tapAttempts > 0) {
-            if (tapAttempts < MAX_TAP_ATTEMPTS) {
+            if (tapAttempts < maxAttempts) {
                 Log.i(TAG, "target still present, re-tap (${tapAttempts + 1}) at $x,$y")
                 tap(x, y)
                 tapAttempts++
@@ -149,7 +122,7 @@ class PokeService : AccessibilityService() {
                 tapAttempts = 1
                 next(VERIFY_DELAY_MS)
             } else {
-                next(SCAN_MS)
+                next(PokeSettings.getScanMs(this))
             }
         }
     }
@@ -162,7 +135,7 @@ class PokeService : AccessibilityService() {
         } else {
             latch.miss()
         }
-        next(SCAN_MS)
+        next(PokeSettings.getScanMs(this))
     }
 
     private fun next(delay: Long) {
@@ -302,10 +275,7 @@ class PokeService : AccessibilityService() {
 
     private companion object {
         const val TAG = "ButtonPoke"
-        const val SCAN_MS = 700L
         const val COOLDOWN_MS = 3000L
-        const val MAX_NODES = 3000
         const val VERIFY_DELAY_MS = 600L
-        const val MAX_TAP_ATTEMPTS = 2
     }
 }

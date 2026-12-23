@@ -49,22 +49,19 @@ data class Rule(val png: File, val x: Int, val y: Int, val anywhere: Boolean) {
     }
 }
 
-/** Text targets, one regex each. */
-object TextRules {
-    private fun prefs(c: Context) = c.getSharedPreferences("text", Context.MODE_PRIVATE)
-
-    fun all(c: Context): List<String> = prefs(c).getStringSet("patterns", null).orEmpty().sorted()
-
-    fun add(c: Context, pattern: String) = put(c, all(c) + pattern)
-
-    fun remove(c: Context, pattern: String) = put(c, all(c) - pattern)
-
-    private fun put(c: Context, patterns: List<String>) =
-        prefs(c).edit().putStringSet("patterns", patterns.toSet()).apply()
-}
-
 fun Bitmap.toImg(): Img {
     val px = IntArray(width * height)
     getPixels(px, 0, width, 0, 0, width, height)
     return Img(width, height, px)
 }
+
+object PokeSettings {
+    private fun prefs(c: Context) = c.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    fun getScanMs(c: Context): Long = prefs(c).getLong("scan_ms", 700L).coerceIn(200L, 3000L)
+    fun setScanMs(c: Context, ms: Long) = prefs(c).edit().putLong("scan_ms", ms.coerceIn(200L, 3000L)).apply()
+
+    fun getMaxAttempts(c: Context): Int = prefs(c).getInt("max_attempts", 2).coerceIn(1, 10)
+    fun setMaxAttempts(c: Context, attempts: Int) = prefs(c).edit().putInt("max_attempts", attempts.coerceIn(1, 10)).apply()
+}
+

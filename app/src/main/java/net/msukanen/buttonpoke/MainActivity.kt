@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
@@ -13,6 +14,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 @SuppressLint("SetTextI18n")
 class MainActivity : Activity() {
@@ -27,31 +29,44 @@ class MainActivity : Activity() {
         }
         root.addView(TextView(this).apply {
             text = "1. Enable ButtonPoke under Accessibility.\n" +
-                "2. Add text to look for below, or open the app you want, press + on the floating bar and box a picture.\n" +
-                "3. Press ▶. When the target shows up it gets tapped; ■ stops."
+                "2. Open the target app, press + on the floating bar, and box a picture target.\n" +
+                "3. Press ▶ to start tapping when the target appears; ■ stops."
         })
         root.addView(Button(this).apply {
             text = "Accessibility settings"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         })
-        val input = EditText(this).apply {
-            hint = "Text to tap, e.g. skip( ad)?"
-            isSingleLine = true
+
+        // Settings section
+        val settingsLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        root.addView(input)
+        val scanInput = EditText(this).apply {
+            hint = "Scan MS (200-3000)"
+            setText(PokeSettings.getScanMs(context).toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        val attemptsInput = EditText(this).apply {
+            hint = "Max Taps (1-10)"
+            setText(PokeSettings.getMaxAttempts(context).toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        settingsLayout.addView(scanInput, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        settingsLayout.addView(attemptsInput, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        root.addView(settingsLayout)
+
         root.addView(Button(this).apply {
-            text = "Add text target"
+            text = "Save Settings"
             setOnClickListener {
-                val pattern = input.text.toString()
-                if (TextPattern.compile(pattern) == null) {
-                    input.error = "Not a usable regex: it is invalid or matches everything"
-                } else {
-                    TextRules.add(context, pattern)
-                    input.text.clear()
-                    refresh()
-                }
+                val ms = scanInput.text.toString().toLongOrNull() ?: 700L
+                val attempts = attemptsInput.text.toString().toIntOrNull() ?: 2
+                PokeSettings.setScanMs(context, ms)
+                PokeSettings.setMaxAttempts(context, attempts)
+                Toast.makeText(context, "Settings saved!", Toast.LENGTH_SHORT).show()
             }
         })
+
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(list)
         setContentView(ScrollView(this).apply {
@@ -73,21 +88,6 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         list.removeAllViews()
-        for (pattern in TextRules.all(this)) {
-            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply {
-                text = "/$pattern/i"
-                textSize = 18f
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            row.addView(Button(this).apply {
-                text = "Delete"
-                setOnClickListener {
-                    TextRules.remove(context, pattern)
-                    refresh()
-                }
-            })
-            list.addView(row)
-        }
         for (rule in Rule.all(this)) {
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
             row.addView(ImageView(this).apply {
