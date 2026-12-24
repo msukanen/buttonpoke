@@ -248,6 +248,7 @@ class PokeService : AccessibilityService() {
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun button(label: String, click: () -> Unit) = Button(this).apply {
             text = label
+            textSize = 24f
             minWidth = 0
             minimumWidth = 0
             alpha = 0.8f
