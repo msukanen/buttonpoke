@@ -246,9 +246,10 @@ class PokeService : AccessibilityService() {
             y = resources.displayMetrics.heightPixels / 3
         }
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun button(label: String, click: () -> Unit) = Button(this).apply {
+        fun button(label: String, offsetY: Float, click: () -> Unit) = Button(this).apply {
             text = label
             textSize = 24f
+            translationY = offsetY
             minWidth = 0
             minimumWidth = 0
             alpha = 0.8f
@@ -256,8 +257,8 @@ class PokeService : AccessibilityService() {
             setOnTouchListener(dragger(layout, lp))
             layout.addView(this, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
-        toggle = button("▶") { setArmed(!armed) }
-        button("+") { capture() }
+        toggle = button("▶", -dp(3).toFloat()) { setArmed(!armed) }
+        button("+", -dp(2).toFloat()) { capture() }
         windows.addView(layout, lp)
         bar = layout
     }
