@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ButtonPoke</string>
-    <string name="service_description">Reads the screen for text and pictures you have saved and taps them when they show up. Does nothing until you press play on the floating button. Screen contents stay on this device.</string>
+    <string name="service_description">Saves pictures you select and automatically taps them when they appear on screen. Does nothing until you press play.</string>
 </resources>
