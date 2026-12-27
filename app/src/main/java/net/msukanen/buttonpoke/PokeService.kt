@@ -1,5 +1,11 @@
 package net.msukanen.buttonpoke
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Build
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
@@ -46,7 +52,10 @@ class PokeService : AccessibilityService() {
         }
     }
 
-    override fun onServiceConnected() = showBar()
+    override fun onServiceConnected() {
+        startForegroundNotification()
+        showBar()
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
@@ -55,10 +64,57 @@ class PokeService : AccessibilityService() {
     override fun onDestroy() {
         setArmed(false)
         main.removeCallbacks(screenshotTimeout)
+        try { stopForeground(true) } catch (_: Exception) {}
         try { selection?.let { windows.removeView(it) } } catch (_: Exception) {}
         try { bar?.let { windows.removeView(it) } } catch (_: Exception) {}
         try { worker.shutdown() } catch (_: Exception) {}
         super.onDestroy()
+    }
+
+    private fun startForegroundNotification() {
+        val channelId = "buttonpoke_service"
+        val manager = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                "ButtonPoke Service",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Keeps ButtonPoke active during screen monitoring"
+            }
+            manager?.createNotificationChannel(channel)
+        }
+
+        val notificationIntent = Intent(this, MainActivity::class.java)
+        val pendingIntent = PendingIntent.getActivity(
+            this, 0, notificationIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, channelId)
+                .setContentTitle("ButtonPoke Active")
+                .setContentText("Running in background")
+                .setSmallIcon(android.R.drawable.ic_menu_compass)
+                .setContentIntent(pendingIntent)
+                .setOngoing(true)
+                .build()
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+                .setContentTitle("ButtonPoke Active")
+                .setContentText("Running in background")
+                .setSmallIcon(android.R.drawable.ic_menu_compass)
+                .setContentIntent(pendingIntent)
+                .setOngoing(true)
+                .build()
+        }
+
+        try {
+            startForeground(1, notification)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to start foreground: ${e.message}")
+        }
     }
 
     // --- scanning
