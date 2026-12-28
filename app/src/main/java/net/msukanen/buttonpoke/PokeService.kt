@@ -4,7 +4,9 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.Service.STOP_FOREGROUND_REMOVE
 import android.content.Intent
+import android.os.Build
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
@@ -64,7 +66,14 @@ class PokeService : AccessibilityService() {
     override fun onDestroy() {
         setArmed(false)
         main.removeCallbacks(screenshotTimeout)
-        try { stopForeground(true) } catch (_: Exception) {}
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION")
+                stopForeground(true)
+            }
+        } catch (_: Exception) {}
         try { selection?.let { windows.removeView(it) } } catch (_: Exception) {}
         try { bar?.let { windows.removeView(it) } } catch (_: Exception) {}
         try { worker.shutdown() } catch (_: Exception) {}
