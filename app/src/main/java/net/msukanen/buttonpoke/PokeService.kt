@@ -314,7 +314,7 @@ class PokeService : AccessibilityService() {
         bar = layout
     }
 
-    /** Lets either button drag the bar out of the way; a touch that does not move is a click. */
+    /** Allows either button to drag the bar out of the way; a touch that does not move is a click. */
     private fun dragger(root: View, lp: WindowManager.LayoutParams) = object : View.OnTouchListener {
         var downX = 0f
         var downY = 0f
