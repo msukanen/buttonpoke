@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
-import android.os.Build
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
@@ -74,16 +73,14 @@ class PokeService : AccessibilityService() {
     private fun startForegroundNotification() {
         val channelId = "buttonpoke_service"
         val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "ButtonPoke Service",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Keeps ButtonPoke active during screen monitoring"
-            }
-            manager?.createNotificationChannel(channel)
+        val channel = NotificationChannel(
+            channelId,
+            "ButtonPoke Service",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Keeps ButtonPoke active during screen monitoring"
         }
+        manager?.createNotificationChannel(channel)
 
         val notificationIntent = Intent(this, MainActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
@@ -91,24 +88,13 @@ class PokeService : AccessibilityService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, channelId)
-                .setContentTitle("ButtonPoke Active")
-                .setContentText("Running in background")
-                .setSmallIcon(android.R.drawable.ic_menu_compass)
-                .setContentIntent(pendingIntent)
-                .setOngoing(true)
-                .build()
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-                .setContentTitle("ButtonPoke Active")
-                .setContentText("Running in background")
-                .setSmallIcon(android.R.drawable.ic_menu_compass)
-                .setContentIntent(pendingIntent)
-                .setOngoing(true)
-                .build()
-        }
+        val notification = Notification.Builder(this, channelId)
+            .setContentTitle("ButtonPoke Active")
+            .setContentText("Running in background")
+            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setContentIntent(pendingIntent)
+            .setOngoing(true)
+            .build()
 
         try {
             startForeground(1, notification)
