@@ -307,10 +307,11 @@ class PokeService : AccessibilityService() {
             y = resources.displayMetrics.heightPixels / 3
         }
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun button(label: String, offsetY: Float, bgColor: Int, click: () -> Unit) = Button(this).apply {
+        fun button(label: String, topPaddingDp: Int, bgColor: Int, click: () -> Unit) = Button(this).apply {
             text = label
             textSize = 24f
-            translationY = offsetY
+            setPadding(0, -dp(topPaddingDp), 0, 0)
+            gravity = Gravity.CENTER
             background = buttonBackground(bgColor)
             setTextColor(android.graphics.Color.WHITE)
             minWidth = 0
@@ -320,8 +321,8 @@ class PokeService : AccessibilityService() {
             setOnTouchListener(dragger(layout, lp))
             layout.addView(this, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
-        toggle = button("▶", -dp(3).toFloat(), 0xFF2e7d32.toInt()) { setArmed(!armed) }
-        button("+", -dp(2).toFloat(), 0xFF424242.toInt()) { capture() }
+        toggle = button("▶", 3, 0xFF2e7d32.toInt()) { setArmed(!armed) }
+        button("+", 2, 0xFF424242.toInt()) { capture() }
         windows.addView(layout, lp)
         bar = layout
     }
