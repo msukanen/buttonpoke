@@ -2,4 +2,16 @@
 <resources>
     <string name="app_name">ButtonPoke</string>
     <string name="service_description">Saves pictures you select and automatically taps them when they appear on screen. Does nothing until you press play.</string>
+    <string name="channel_name">ButtonPoke Service</string>
+    <string name="channel_description">Keeps ButtonPoke active during screen monitoring</string>
+    <string name="notif_title">ButtonPoke Active</string>
+    <string name="notif_text">Running in background</string>
+    <string name="toast_no_targets">No targets yet. Press + to capture one.</string>
+    <string name="toast_screenshot_failed">Screenshot failed, try again.</string>
+    <string name="toast_target_saved">Target saved. Press ▶ to start.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_scan_hint">Scan Interval (200–3000 ms)</string>
+    <string name="settings_attempts_hint">Max Tap Attempts (1–10)</string>
+    <string name="settings_save_btn">Save Settings</string>
+    <string name="settings_saved_toast">Settings saved!</string>
 </resources>

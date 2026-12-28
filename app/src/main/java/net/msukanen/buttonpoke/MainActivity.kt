@@ -39,7 +39,7 @@ class MainActivity : Activity() {
 
         // Settings section
         root.addView(TextView(this).apply {
-            text = "Settings"
+            text = getString(R.string.settings_title)
             textSize = 16f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setPadding(0, 16, 0, 4)
@@ -55,7 +55,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 8, 0)
         }
         scanCol.addView(TextView(this).apply {
-            text = "Scan Interval (200-3000 ms)"
+            text = getString(R.string.settings_scan_hint)
             textSize = 12f
         })
         val scanInput = EditText(this).apply {
@@ -69,7 +69,7 @@ class MainActivity : Activity() {
             setPadding(8, 0, 0, 0)
         }
         attemptsCol.addView(TextView(this).apply {
-            text = "Max Tap Attempts (1-10)"
+            text = getString(R.string.settings_attempts_hint)
             textSize = 12f
         })
         val attemptsInput = EditText(this).apply {
@@ -83,13 +83,13 @@ class MainActivity : Activity() {
         root.addView(settingsLayout)
 
         root.addView(Button(this).apply {
-            text = "Save Settings"
+            text = getString(R.string.settings_save_btn)
             setOnClickListener {
                 val ms = scanInput.text.toString().toLongOrNull() ?: 700L
                 val attempts = attemptsInput.text.toString().toIntOrNull() ?: 2
                 PokeSettings.setScanMs(context, ms)
                 PokeSettings.setMaxAttempts(context, attempts)
-                Toast.makeText(context, "Settings saved!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, getString(R.string.settings_saved_toast), Toast.LENGTH_SHORT).show()
             }
         })
 
