@@ -114,6 +114,15 @@ class PokeService : AccessibilityService() {
 
     // --- scanning
 
+    private fun buttonBackground(color: Int): android.graphics.drawable.GradientDrawable {
+        return android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            setColor(color)
+            setStroke(dp(2), android.graphics.Color.BLACK)
+            cornerRadius = dp(6).toFloat()
+        }
+    }
+
     private fun setArmed(on: Boolean) {
         main.removeCallbacks(scan)
         main.removeCallbacks(screenshotTimeout)
@@ -121,7 +130,7 @@ class PokeService : AccessibilityService() {
         if (on) {
             templates = Rule.all(this).mapNotNull { r -> r.bitmap()?.let { r to it.toImg() } }
             if (templates.isEmpty()) {
-                return toast("No targets yet. Press + to capture one.")
+                return toast(getString(R.string.toast_no_targets))
             }
             main.post(scan)
         }
@@ -129,6 +138,7 @@ class PokeService : AccessibilityService() {
         latch.reset()
         tapAttempts = 0
         toggle?.text = if (on) "■" else "▶"
+        toggle?.background = buttonBackground(if (on) 0xFFc62828.toInt() else 0xFF2e7d32.toInt())
     }
 
     private fun scanOnce() {
@@ -297,19 +307,21 @@ class PokeService : AccessibilityService() {
             y = resources.displayMetrics.heightPixels / 3
         }
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun button(label: String, offsetY: Float, click: () -> Unit) = Button(this).apply {
+        fun button(label: String, offsetY: Float, bgColor: Int, click: () -> Unit) = Button(this).apply {
             text = label
             textSize = 24f
             translationY = offsetY
+            background = buttonBackground(bgColor)
+            setTextColor(android.graphics.Color.WHITE)
             minWidth = 0
             minimumWidth = 0
-            alpha = 0.8f
+            alpha = 0.9f
             setOnClickListener { click() }
             setOnTouchListener(dragger(layout, lp))
             layout.addView(this, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
-        toggle = button("▶", -dp(3).toFloat()) { setArmed(!armed) }
-        button("+", -dp(2).toFloat()) { capture() }
+        toggle = button("▶", -dp(3).toFloat(), 0xFF2e7d32.toInt()) { setArmed(!armed) }
+        button("+", -dp(2).toFloat(), 0xFF424242.toInt()) { capture() }
         windows.addView(layout, lp)
         bar = layout
     }
