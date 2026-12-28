@@ -28,6 +28,7 @@ import android.widget.Toast
 import java.util.concurrent.Executors
 import kotlin.math.abs
 
+@SuppressLint("InappropriateAccessibilityService")
 class PokeService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
