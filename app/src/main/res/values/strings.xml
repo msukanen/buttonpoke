@@ -12,6 +12,8 @@
     <string name="settings_title">Settings</string>
     <string name="settings_scan_hint">Scan Interval (200–3000 ms)</string>
     <string name="settings_attempts_hint">Max Tap Attempts (1–10)</string>
+    <string name="settings_slow_unplugged">Slow down when not charging</string>
+    <string name="settings_unplugged_hint">Unplugged scan interval (200–3000 ms)</string>
     <string name="settings_save_btn">Save Settings</string>
     <string name="settings_saved_toast">Settings saved!</string>
     <string name="toast_need_notifications">ButtonPoke needs notifications allowed to run. Allow them in the app\'s system settings, then enable the service again.</string>

@@ -49,7 +49,7 @@ class PokeService : AccessibilityService() {
         if (screenshotInProgress) {
             Log.w(TAG, "Screenshot callback timed out, resetting guard")
             screenshotInProgress = false
-            next(PokeSettings.getScanMs(this))
+            next(PokeSettings.scanDelay(this))
         }
     }
 
@@ -161,12 +161,12 @@ class PokeService : AccessibilityService() {
     private fun scanOnce() {
         if (!armed) return
         // Never poke our own UI: it shows thumbnails of the targets.
-        if (MainActivity.visible) return next(PokeSettings.getScanMs(this))
+        if (MainActivity.visible) return next(PokeSettings.scanDelay(this))
         val pictures = templates
         if (pictures.isEmpty()) return miss()
 
         if (screenshotInProgress) {
-            return next(PokeSettings.getScanMs(this))
+            return next(PokeSettings.scanDelay(this))
         }
 
         screenshotInProgress = true
@@ -176,7 +176,7 @@ class PokeService : AccessibilityService() {
     }
 
     private fun scanPictures(rules: List<Pair<Rule, Img>>) {
-        screenshot(onFail = { next(PokeSettings.getScanMs(this)) }) { shot ->
+        screenshot(onFail = { next(PokeSettings.scanDelay(this)) }) { shot ->
             val screen = shot.toImg()
             val hit = rules.firstNotNullOfOrNull { (rule, t) ->
                 val margin = screen.w / 10
@@ -215,7 +215,7 @@ class PokeService : AccessibilityService() {
                 tapAttempts = 1
                 next(VERIFY_DELAY_MS)
             } else {
-                next(PokeSettings.getScanMs(this))
+                next(PokeSettings.scanDelay(this))
             }
         }
     }
@@ -228,12 +228,15 @@ class PokeService : AccessibilityService() {
         } else {
             latch.miss()
         }
-        next(PokeSettings.getScanMs(this))
+        next(PokeSettings.scanDelay(this))
     }
 
     private fun next(delay: Long) {
         main.removeCallbacks(scan)
-        if (armed) main.postDelayed(scan, delay)
+        if (armed) {
+            Log.d(TAG, "next scan in $delay ms")
+            main.postDelayed(scan, delay)
+        }
     }
 
     private fun tap(x: Float, y: Float) {

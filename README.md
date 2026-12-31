@@ -17,6 +17,7 @@ Each target is either searched for near where it was captured ("Same spot", defa
 In the app:
 
 - **Scan interval** (200-3000 ms): how often the screen is checked.
+- **Slow down when not charging** (off by default) with its own **unplugged scan interval** (200-3000 ms, default 2000): while the phone is not charging, scans use this slower interval instead, to save battery. Plugged in, the normal interval applies. A slower scan can miss a target that is only on screen briefly.
 - **Max tap attempts** (1-10): after a tap the target should disappear. If it is still there it is tapped again, up to this many times in total, then the service waits 3 s before trying again.
 
 ## Limits

@@ -3,6 +3,7 @@ package net.msukanen.buttonpoke
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.BatteryManager
 import java.io.File
 import java.util.Properties
 
@@ -61,7 +62,22 @@ object PokeSettings {
     fun getScanMs(c: Context): Long = prefs(c).getLong("scan_ms", 700L).coerceIn(200L, 3000L)
     fun setScanMs(c: Context, ms: Long) = prefs(c).edit().putLong("scan_ms", ms.coerceIn(200L, 3000L)).apply()
 
+    fun getSlowUnplugged(c: Context): Boolean = prefs(c).getBoolean("slow_unplugged", false)
+    fun setSlowUnplugged(c: Context, on: Boolean) = prefs(c).edit().putBoolean("slow_unplugged", on).apply()
+
+    fun getUnpluggedMs(c: Context): Long = prefs(c).getLong("unplugged_ms", 2000L).coerceIn(200L, 3000L)
+    fun setUnpluggedMs(c: Context, ms: Long) = prefs(c).edit().putLong("unplugged_ms", ms.coerceIn(200L, 3000L)).apply()
+
+    /** How long to wait before the next scan: the slower interval applies only while not charging, if enabled. */
+    fun scanDelay(c: Context): Long {
+        val charging = c.getSystemService(BatteryManager::class.java).isCharging
+        return pickScanDelay(getScanMs(c), getSlowUnplugged(c), getUnpluggedMs(c), charging)
+    }
+
     fun getMaxAttempts(c: Context): Int = prefs(c).getInt("max_attempts", 2).coerceIn(1, 10)
     fun setMaxAttempts(c: Context, attempts: Int) = prefs(c).edit().putInt("max_attempts", attempts.coerceIn(1, 10)).apply()
 }
 
+
+fun pickScanDelay(normalMs: Long, slowEnabled: Boolean, slowMs: Long, charging: Boolean) =
+    if (slowEnabled && !charging) slowMs else normalMs

@@ -13,6 +13,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -87,6 +88,21 @@ class MainActivity : Activity() {
         settingsLayout.addView(attemptsCol, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         root.addView(settingsLayout)
 
+        val slowBox = CheckBox(this).apply {
+            text = getString(R.string.settings_slow_unplugged)
+            isChecked = PokeSettings.getSlowUnplugged(context)
+        }
+        root.addView(slowBox)
+        root.addView(TextView(this).apply {
+            text = getString(R.string.settings_unplugged_hint)
+            textSize = 12f
+        })
+        val unpluggedInput = EditText(this).apply {
+            setText(PokeSettings.getUnpluggedMs(context).toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        root.addView(unpluggedInput)
+
         root.addView(Button(this).apply {
             text = getString(R.string.settings_save_btn)
             setOnClickListener {
@@ -94,6 +110,8 @@ class MainActivity : Activity() {
                 val attempts = attemptsInput.text.toString().toIntOrNull() ?: 2
                 PokeSettings.setScanMs(context, ms)
                 PokeSettings.setMaxAttempts(context, attempts)
+                PokeSettings.setSlowUnplugged(context, slowBox.isChecked)
+                PokeSettings.setUnpluggedMs(context, unpluggedInput.text.toString().toLongOrNull() ?: 2000L)
                 Toast.makeText(context, getString(R.string.settings_saved_toast), Toast.LENGTH_SHORT).show()
             }
         })
