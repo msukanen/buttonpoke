@@ -1,7 +1,11 @@
 package net.msukanen.buttonpoke
 
 import android.annotation.SuppressLint
+import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -22,6 +26,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ensureNotifications()
         val pad = (16 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -101,6 +106,28 @@ class MainActivity : Activity() {
         })
     }
 
+    /** Without notifications the service cannot run, so no permission means no app. */
+    private fun ensureNotifications() {
+        if (getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+        } else {
+            quit()
+        }
+    }
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        if (code == REQUEST_NOTIFICATIONS && results.firstOrNull() != PackageManager.PERMISSION_GRANTED) quit()
+    }
+
+    private fun quit() {
+        PokeService.instance?.shutDown() ?: Toast.makeText(this, R.string.toast_need_notifications, Toast.LENGTH_LONG).show()
+        finishAndRemoveTask()
+    }
+
     override fun onResume() {
         super.onResume()
         visible = true
@@ -140,6 +167,8 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private const val REQUEST_NOTIFICATIONS = 1
+
         @Volatile
         var visible = false
     }

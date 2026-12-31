@@ -54,6 +54,8 @@ class PokeService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
+        instance = this
+        if (!notificationsAllowed()) return shutDown()
         startForegroundNotification()
         showBar()
     }
@@ -62,7 +64,16 @@ class PokeService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    /** The service cannot run without its notification, so it switches itself off instead. */
+    fun shutDown() {
+        toast(getString(R.string.toast_need_notifications))
+        disableSelf()
+    }
+
+    private fun notificationsAllowed() = getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+
     override fun onDestroy() {
+        if (instance === this) instance = null
         setArmed(false)
         main.removeCallbacks(screenshotTimeout)
         try {
@@ -128,6 +139,7 @@ class PokeService : AccessibilityService() {
         main.removeCallbacks(screenshotTimeout)
         screenshotInProgress = false
         if (on) {
+            if (!notificationsAllowed()) return shutDown()
             templates = Rule.all(this).mapNotNull { r -> r.bitmap()?.let { r to it.toImg() } }
             if (templates.isEmpty()) {
                 return toast(getString(R.string.toast_no_targets))
@@ -155,12 +167,7 @@ class PokeService : AccessibilityService() {
         screenshotInProgress = true
         main.postDelayed(screenshotTimeout, 1500L)
 
-        worker.execute {
-            main.post {
-                if (!armed) return@post
-                scanPictures(pictures)
-            }
-        }
+        scanPictures(pictures)
     }
 
     private fun scanPictures(rules: List<Pair<Rule, Img>>) {
@@ -374,9 +381,12 @@ class PokeService : AccessibilityService() {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
-    private companion object {
-        const val TAG = "ButtonPoke"
-        const val COOLDOWN_MS = 3000L
-        const val VERIFY_DELAY_MS = 600L
+    companion object {
+        @Volatile
+        var instance: PokeService? = null
+            private set
+        private const val TAG = "ButtonPoke"
+        private const val COOLDOWN_MS = 3000L
+        private const val VERIFY_DELAY_MS = 600L
     }
 }
