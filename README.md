@@ -5,7 +5,7 @@ Android accessibility service that taps the screen when something that looks lik
 ## Use
 
 1. `.\gradlew.bat installDebug`
-2. Open the **ButtonPoke** app once and allow notifications. The service runs as a foreground service and needs its notification, so without that permission the app closes and the service switches itself off.
+2. Open the **ButtonPoke** app once and allow notifications. The service runs as a foreground service and needs its notification, so without that permission the app closes and the service switches itself off. The foreground service is deliberate: as a plain background service it was killed for low memory on a busy phone (Android Auto, video, the app being tapped), and a foreground one is not. If a phone's battery manager still kills it, exempt ButtonPoke from battery optimization.
 3. Enable **ButtonPoke** under Settings > Accessibility. If Android 13+ greys it out for a sideloaded APK, open the app's info page and choose "Allow restricted settings".
 4. In the target app press **+** on the floating bar and drag a box around the thing to tap (handles let you fine-tune small boxes).
 5. Press **▶**. **■** stops.

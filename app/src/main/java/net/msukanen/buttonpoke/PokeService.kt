@@ -90,6 +90,11 @@ class PokeService : AccessibilityService() {
         super.onDestroy()
     }
 
+    /**
+     * Runs the service in the foreground. As a plain background service it got killed for low memory
+     * when the phone was busy (Android Auto, video, the app being tapped); a foreground service is
+     * not evicted that way. That is why the notification, and so its permission, is mandatory.
+     */
     private fun startForegroundNotification() {
         val channelId = "buttonpoke_service"
         val manager = getSystemService(NotificationManager::class.java)
